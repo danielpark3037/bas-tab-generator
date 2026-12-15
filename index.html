@@ -1,0 +1,362 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BassLab — YouTube Bass Tab Studio</title>
+<style>
+:root{--bg:#090b13;--panel:#121625;--line:#293149;--text:#f4f6ff;--muted:#9aa4bd;--accent:#a78bfa;--accent2:#7c3aed;--green:#69e0b2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#21183c 0,transparent 32%),var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:24px 16px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}.brand{font-size:25px;font-weight:850;letter-spacing:-1px}.brand span{color:var(--accent)}.tag{color:var(--muted);font-size:12px}
+h2{font-size:17px;margin:0 0 14px}.panel{background:linear-gradient(145deg,var(--panel),#101421);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 12px 35px #0003}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:150px}input,select,button{font:inherit;border-radius:11px;border:1px solid var(--line);padding:12px;background:#0c1120;color:var(--text);min-width:0}input:focus,select:focus{outline:2px solid var(--accent)}button{background:var(--accent2);border:0;font-weight:700;cursor:pointer}button.secondary{background:#252d43;border:1px solid #39435d}
+.hint{color:var(--muted);font-size:12px;margin-top:9px}.videoWrap{width:100%;aspect-ratio:16/9;background:#05070d;border-radius:13px;overflow:hidden;margin-top:14px}.videoWrap iframe{width:100%;height:100%;border:0}.hidden{display:none!important}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.metric{background:#0c1120;border:1px solid var(--line);border-radius:12px;padding:12px}.metric small{display:block;color:var(--muted)}.metric strong{font-size:21px}
+.tabbox{background:#080c16;border:1px solid #293149;border-radius:13px;padding:14px;overflow:auto;position:relative}
+.tabhead{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px;color:var(--muted);font-size:12px}
+.tabline{font:14px/1.9 ui-monospace,monospace;white-space:pre;min-width:max-content;color:#dce2f5}
+.playhead{height:100%;width:2px;background:#fbbf24;position:absolute;top:0;left:0;pointer-events:none;box-shadow:0 0 12px #fbbf24}
+.status{color:var(--muted);font-size:13px;margin-top:10px;min-height:20px}.status.good{color:var(--green)}.status.warn{color:#f6c56b}
+.controls{display:flex;gap:8px;flex-wrap:wrap}.controls button{flex:0 0 auto}.small{font-size:12px;color:var(--muted)}
+footer{text-align:center;color:#65708a;font-size:12px;margin-top:26px}
+@media(max-width:600px){main{padding:16px 11px 40px}.panel{padding:14px}.metrics{grid-template-columns:repeat(3,1fr)}.metric strong{font-size:17px}.top{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><div class="brand">BASS<span>LAB</span></div><div class="tag">YOUR SONG. YOUR BASSLINE.</div></div>
+
+<section class="panel">
+<h2>1. Paste a YouTube link</h2>
+<div class="row">
+<input id="ytUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." aria-label="YouTube URL">
+<button id="loadVideo">Load video</button>
+</div>
+<div class="videoWrap hidden" id="videoWrap"><div id="ytPlayer"></div></div>
+<div class="hint">Play the video here. YouTube does not provide its audio directly for transcription, so upload the same song's audio below.</div>
+<div id="videoStatus" class="status"></div>
+</section>
+
+<section class="panel">
+<h2>2. Add the song audio for tab detection</h2>
+<div class="row">
+<input id="audioFile" type="file" accept="audio/*">
+<button id="analyze">Analyze audio</button>
+</div>
+<div class="hint">The audio is analyzed in your browser, not uploaded to a server.</div>
+<div id="analysisStatus" class="status"></div>
+<div class="metrics">
+<div class="metric"><small>Estimated tempo</small><strong id="bpm">—</strong></div>
+<div class="metric"><small>Detected notes</small><strong id="noteCount">—</strong></div>
+<div class="metric"><small>Song length</small><strong id="length">—</strong></div>
+</div>
+</section>
+
+<section class="panel">
+<h2>3. Bass tab</h2>
+<div class="row" style="margin-bottom:12px">
+<label class="small">Tuning
+<select id="tuning"><option value="standard">Standard (E A D G)</option><option value="dropd">Drop D (D A D G)</option></select>
+</label>
+<label class="small">Tab detail
+<select id="detail"><option value="all">Show all detected notes</option><option value="clean">Cleaner (reduce repeats)</option></select>
+</label>
+</div>
+<div class="tabbox" id="tabbox">
+<div class="tabhead"><span>G — D — A — E</span><span id="tabTime">00:00</span></div>
+<div id="tabContent" class="tabline">Upload audio and select “Analyze audio” to create a starter tab.</div>
+<div id="playhead" class="playhead hidden"></div>
+</div>
+<div class="hint">Experimental pitch detection. Full mixes may cause other instruments or harmonics to be detected as bass notes.</div>
+<div class="controls" style="margin-top:14px">
+<button class="secondary" id="downloadTxt">Download TXT</button>
+<button class="secondary" id="downloadMusicXml">Download MusicXML</button>
+<button class="secondary" id="printTab">Print / Save PDF</button>
+</div>
+</section>
+
+<section class="panel">
+<h2>4. Practice tools</h2>
+<div class="row">
+<label class="small">Metronome BPM<input id="metroBpm" type="number" min="30" max="240" value="100"></label>
+<label class="small">Subdivision<select id="subdivision"><option value="1">Quarter notes</option><option value="2">Eighth notes</option><option value="4">Sixteenth notes</option></select></label>
+<label class="small">Volume<input id="metroVolume" type="range" min="0" max="1" step=".05" value=".5"></label>
+</div>
+<div class="controls" style="margin-top:12px">
+<button id="metroToggle">Start metronome</button>
+<button class="secondary" id="tapTempo">Tap tempo</button>
+</div>
+<div class="status" id="metroStatus">Metronome is stopped.</div>
+</section>
+<footer>BassLab prototype · YouTube playback + local audio analysis</footer>
+</main>
+
+<script>
+let audioContext=null,decoded=null,detected=[],estimatedBpm=100,ytPlayer=null,ytReady=false,metroTimer=null,metroStep=0,tapTimes=[];
+const $=id=>document.getElementById(id);
+
+function setStatus(id,msg,type=''){
+const el=$(id);el.textContent=msg;el.className='status '+type;
+}
+function fmtTime(s){
+if(!Number.isFinite(s))return '00:00';
+let m=Math.floor(s/60),sec=Math.floor(s%60);
+return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');
+}
+function getVideoId(raw){
+try{
+const u=new URL(raw);
+if(u.hostname.includes('youtu.be'))return u.pathname.slice(1).split('/')[0];
+if(u.hostname.includes('youtube.com')){
+if(u.pathname==='/watch')return u.searchParams.get('v');
+if(u.pathname.startsWith('/embed/'))return u.pathname.split('/')[2];
+if(u.pathname.startsWith('/shorts/'))return u.pathname.split('/')[2];
+}
+}catch(e){}
+return null;
+}
+
+function loadYouTubeAPI(){
+if(window.YT&&window.YT.Player)return Promise.resolve();
+return new Promise(resolve=>{
+window.onYouTubeIframeAPIReady=resolve;
+let s=document.createElement('script');
+s.src='https://www.youtube.com/iframe_api';
+document.head.appendChild(s);
+});
+}
+
+$('loadVideo').addEventListener('click',async()=>{
+const id=getVideoId($('ytUrl').value.trim());
+if(!id){setStatus('videoStatus','Please paste a valid YouTube video link.','warn');return;}
+setStatus('videoStatus','Loading YouTube player…');
+$('videoWrap').classList.remove('hidden');
+await loadYouTubeAPI();
+if(ytPlayer&&ytPlayer.destroy)ytPlayer.destroy();
+$('ytPlayer').innerHTML='';
+ytPlayer=new YT.Player('ytPlayer',{
+videoId:id,
+width:'100%',
+height:'100%',
+playerVars:{playsinline:1,rel:0,enablejsapi:1},
+events:{
+onReady:()=>{
+ytReady=true;
+setStatus('videoStatus','Video ready. Play it here and the tab playhead will follow its timestamp.','good');
+},
+onError:()=>setStatus('videoStatus','This video may be restricted or unavailable for embedding.','warn')
+}
+});
+});
+
+function midiToName(n){
+const names=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+return names[((n%12)+12)%12]+(Math.floor(n/12)-1);
+}
+
+function autoCorrPitch(buf,sr){
+let size=buf.length,rms=0;
+for(let i=0;i<size;i++)rms+=buf[i]*buf[i];
+rms=Math.sqrt(rms/size);
+if(rms<.008)return null;
+let minLag=Math.floor(sr/250),maxLag=Math.min(Math.floor(sr/35),size-1),bestLag=-1,best=-1;
+for(let lag=minLag;lag<=maxLag;lag++){
+let sum=0;
+for(let i=0;i<size-lag;i+=2)sum+=buf[i]*buf[i+lag];
+if(sum>best){best=sum;bestLag=lag;}
+}
+if(bestLag<0)return null;
+let freq=sr/bestLag;
+if(freq<35||freq>250)return null;
+return Math.round(69+12*Math.log2(freq/440));
+}
+
+function estimateTempo(buffer,sr){
+const hop=1024,energy=[];
+for(let i=0;i<buffer.length-hop;i+=hop){
+let v=0;
+for(let j=0;j<hop;j++)v+=buffer[i+j]*buffer[i+j];
+energy.push(Math.sqrt(v/hop));
+}
+let peaks=[];
+for(let i=1;i<energy.length-1;i++)
+if(energy[i]>energy[i-1]&&energy[i]>=energy[i+1])peaks.push(i);
+let intervals=[];
+for(let i=1;i<peaks.length;i++){
+let d=(peaks[i]-peaks[i-1])*hop/sr;
+if(d>.25&&d<1.2)intervals.push(d);
+}
+if(!intervals.length)return 100;
+intervals.sort((a,b)=>a-b);
+let d=intervals[Math.floor(intervals.length/2)],bpm=Math.round(60/d);
+while(bpm<65)bpm*=2;
+while(bpm>180)bpm/=2;
+return Math.round(bpm);
+}
+
+$('analyze').addEventListener('click',async()=>{
+const file=$('audioFile').files[0];
+if(!file){setStatus('analysisStatus','Choose an audio file first.','warn');return;}
+try{
+setStatus('analysisStatus','Reading and analyzing audio…');
+audioContext=audioContext||new(window.AudioContext||window.webkitAudioContext)();
+const data=await file.arrayBuffer();
+decoded=await audioContext.decodeAudioData(data.slice(0));
+const sr=decoded.sampleRate,ch=decoded.numberOfChannels,len=decoded.length;
+const mono=new Float32Array(len);
+for(let c=0;c<ch;c++){
+const a=decoded.getChannelData(c);
+for(let i=0;i<len;i++)mono[i]+=a[i]/ch;
+}
+const win=8192,hop=4096;
+detected=[];
+for(let start=0;start+win<mono.length;start+=hop){
+const frame=mono.slice(start,start+win);
+let peak=0;
+for(let i=0;i<frame.length;i++)if(Math.abs(frame[i])>peak)peak=Math.abs(frame[i]);
+if(peak<.015)continue;
+const midi=autoCorrPitch(frame,sr);
+if(midi!==null)detected.push({time:start/sr,midi,name:midiToName(midi)});
+}
+estimatedBpm=estimateTempo(mono,sr);
+$('bpm').textContent=estimatedBpm+' BPM';
+$('metroBpm').value=estimatedBpm;
+$('noteCount').textContent=detected.length;
+$('length').textContent=fmtTime(decoded.duration);
+renderTab();
+setStatus('analysisStatus',detected.length?'Analysis complete. Play the YouTube video to follow the tab.':'No clear notes found. Try a cleaner recording.','good');
+}catch(e){
+setStatus('analysisStatus','Could not read that audio file. Try MP3, WAV, or M4A.','warn');
+}
+});
+
+function noteToString(midi){
+const tuning=$('tuning').value==='dropd'?[38,45,50,55]:[40,45,50,55];
+let best=null;
+for(let s=0;s<4;s++){
+let fret=midi-tuning[s];
+if(fret>=0&&fret<=24&&(!best||fret<best.fret))best={s,fret};
+}
+return best;
+}
+
+function renderTab(){
+if(!detected.length)return;
+let arr=detected;
+if($('detail').value==='clean'){
+arr=arr.filter((n,i)=>i===0||n.midi!==detected[i-1].midi||n.time-detected[i-1].time>.28);
+}
+const names=['G','D','A','E'],lines=names.map(n=>n+'|');
+const cols=arr.slice(0,220);
+cols.forEach(n=>{
+let p=noteToString(n.midi);
+for(let s=0;s<4;s++){
+let val=p&&p.s===s?String(p.fret):'—';
+lines[s]+=val.padStart(3,'-')+'-';
+}
+});
+$('tabContent').textContent=lines.join('\n');
+$('tabTime').textContent=fmtTime(cols[0]?.time||0);
+}
+$('tuning').addEventListener('change',renderTab);
+$('detail').addEventListener('change',renderTab);
+
+function currentTime(){
+if(ytReady&&ytPlayer&&ytPlayer.getCurrentTime){
+try{return ytPlayer.getCurrentTime();}catch(e){}
+}
+return 0;
+}
+
+function updatePlayhead(){
+if(!detected.length)return;
+const t=currentTime();
+$('tabTime').textContent=fmtTime(t);
+const box=$('tabbox'),el=$('playhead');
+el.classList.remove('hidden');
+const ratio=Math.min(1,Math.max(0,t/(decoded?.duration||1)));
+el.style.left=(Math.max(0,Math.min(box.scrollWidth-4,ratio*box.scrollWidth)))+'px';
+}
+setInterval(updatePlayhead,100);
+
+function download(name,content,type='text/plain'){
+const a=document.createElement('a');
+const blob=new Blob([content],{type});
+a.href=URL.createObjectURL(blob);
+a.download=name;
+a.click();
+URL.revokeObjectURL(a.href);
+}
+
+function tabText(){
+return 'BASSLAB TAB (experimental)\nTempo estimate: '+estimatedBpm+' BPM\n\n'+$('tabContent').textContent+'\n\nGenerated by BassLab. Verify notes by ear.';
+}
+$('downloadTxt').addEventListener('click',()=>download('basslab-tab.txt',tabText()));
+
+$('downloadMusicXml').addEventListener('click',()=>{
+let notes=detected.slice(0,500).map(n=>
+`<note><pitch><step>${n.name[0]}</step>${n.name.includes('#')?'<alter>1</alter>':''}<octave>${Math.floor(n.midi/12)-1}</octave></pitch><duration>1</duration><type>quarter</type></note>`
+).join('');
+let xml=`<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><part-list><score-part id="P1"><part-name>Bass</part-name></score-part></part-list><part id="P1"><measure number="1">${notes}</measure></part></score-partwise>`;
+download('basslab.musicxml',xml,'application/vnd.recordare.musicxml+xml');
+});
+
+$('printTab').addEventListener('click',()=>{
+const w=window.open('','_blank');
+if(!w){alert('Allow pop-ups to print or save as PDF.');return;}
+w.document.write('<pre style="font:14px monospace;white-space:pre-wrap">'+tabText().replaceAll('&','&amp;').replaceAll('<','&lt;')+'</pre>');
+w.document.close();
+w.print();
+});
+
+let audioCtxMetro=null;
+function clickBeat(accent){
+audioCtxMetro=audioCtxMetro||new(window.AudioContext||window.webkitAudioContext)();
+const osc=audioCtxMetro.createOscillator(),gain=audioCtxMetro.createGain();
+osc.frequency.value=accent?1300:850;
+gain.gain.value=Number($('metroVolume').value);
+gain.gain.exponentialRampToValueAtTime(.001,audioCtxMetro.currentTime+.07);
+osc.connect(gain);
+gain.connect(audioCtxMetro.destination);
+osc.start();
+osc.stop(audioCtxMetro.currentTime+.08);
+}
+
+$('metroToggle').addEventListener('click',()=>{
+if(metroTimer){
+clearInterval(metroTimer);
+metroTimer=null;
+$('metroToggle').textContent='Start metronome';
+$('metroStatus').textContent='Metronome is stopped.';
+return;
+}
+const bpm=Math.max(30,Math.min(240,Number($('metroBpm').value)||100));
+const sub=Number($('subdivision').value);
+metroStep=0;
+const tick=()=>{
+clickBeat(metroStep%(4*sub)===0);
+metroStep++;
+};
+tick();
+metroTimer=setInterval(tick,60000/bpm/sub);
+$('metroToggle').textContent='Stop metronome';
+$('metroStatus').textContent='Metronome running at '+bpm+' BPM.';
+});
+
+$('tapTempo').addEventListener('click',()=>{
+const now=Date.now();
+tapTimes.push(now);
+if(tapTimes.length>5)tapTimes.shift();
+if(tapTimes.length>=2){
+let diffs=[];
+for(let i=1;i<tapTimes.length;i++)diffs.push(tapTimes[i]-tapTimes[i-1]);
+const avg=diffs.reduce((a,b)=>a+b,0)/diffs.length;
+const bpm=Math.round(60000/avg);
+$('metroBpm').value=bpm;
+$('metroStatus').textContent='Tapped tempo: '+bpm+' BPM.';
+}
+});
+</script>
+</body>
+</html>
