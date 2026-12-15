@@ -1,0 +1,634 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BassLab - Bass Tab Studio</title>
+<style>
+:root {
+  --bg:#10111a;
+  --panel:#191b29;
+  --panel2:#222538;
+  --line:#34384e;
+  --text:#f4f4fb;
+  --muted:#a5a9bd;
+  --accent:#a78bfa;
+  --accent2:#7c5ce0;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  background:radial-gradient(ellipse at top,#202039,#10111a 48%);
+  color:var(--text);
+  font:15px/1.45 system-ui,sans-serif;
+}
+main { max-width:1000px; margin:auto; padding:22px 16px 60px; }
+.top { display:flex; justify-content:space-between; align-items:center; margin-bottom:25px; }
+.brand { display:flex; gap:10px; align-items:center; font-weight:800; letter-spacing:.12em; }
+.logo { width:38px; height:38px; border-radius:12px; background:linear-gradient(135deg,#a78bfa,#6545c5); display:grid; place-items:center; font-size:20px; }
+.pill { font-size:12px; color:#c9baff; border:1px solid #57468c; padding:5px 10px; border-radius:99px; }
+h1 { font-size:clamp(30px,6vw,48px); line-height:1.06; margin:8px 0 10px; letter-spacing:-.04em; }
+h2 { font-size:18px; margin:0 0 14px; }
+.sub,.hint { color:var(--muted); }
+.sub { max-width:650px; margin:0 0 22px; }
+.card { background:rgba(25,27,41,.94); border:1px solid var(--line); border-radius:18px; padding:18px; margin:14px 0; }
+.uploads { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.upload { border:1px dashed #655b89; background:#1b1d2d; border-radius:14px; padding:17px; text-align:center; }
+.upload strong { display:block; margin:5px 0; }
+.upload small { color:var(--muted); }
+input[type=file] { width:100%; font-size:13px; color:var(--muted); margin-top:10px; }
+button,select,input[type=number] {
+  font:inherit; color:var(--text); background:var(--panel2);
+  border:1px solid var(--line); border-radius:10px; padding:10px 12px;
+}
+button { cursor:pointer; font-weight:650; }
+button.primary { background:var(--accent2); border-color:var(--accent2); color:white; }
+button:disabled { opacity:.45; cursor:not-allowed; }
+.controls { display:flex; flex-wrap:wrap; gap:9px; align-items:center; }
+.controls label { color:var(--muted); font-size:13px; }
+.controls input[type=number] { width:82px; }
+.metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.metric { background:#202337; border-radius:12px; padding:12px; }
+.metric span { display:block; color:var(--muted); font-size:12px; }
+.metric b { font-size:23px; }
+#video { width:100%; max-height:340px; background:#05060a; border-radius:12px; margin-top:12px; }
+#status { color:#c8b7ff; font-size:13px; margin-top:10px; min-height:20px; }
+.tabwrap { overflow-x:auto; background:#0c0e16; border:1px solid #2b2f43; border-radius:14px; padding:15px; }
+.tabhead { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; color:var(--muted); font-size:12px; margin-bottom:12px; }
+.measure { display:inline-block; vertical-align:top; position:relative; margin:0 12px 16px 0; padding:4px 9px 9px 0; border-right:2px solid #747991; min-width:185px; }
+.measure .mnum { color:#a78bfa; font-size:11px; margin-bottom:6px; }
+.stringrow { height:25px; display:flex; align-items:center; position:relative; white-space:nowrap; }
+.stringname { width:20px; color:#a78bfa; font-size:12px; font-weight:700; flex:none; }
+.note { display:inline-flex; align-items:center; justify-content:center; position:absolute; transform:translateX(-50%); height:20px; min-width:20px; padding:0 4px; background:#292d43; border:1px solid #575d7b; border-radius:5px; color:white; font-size:12px; font-weight:700; }
+.note.active { background:#a78bfa; color:#151322; border-color:#e1d7ff; }
+.empty { color:var(--muted); text-align:center; padding:24px 8px; }
+.chords { display:flex; flex-wrap:wrap; gap:8px; }
+.chord { background:#25283c; padding:8px 12px; border-radius:9px; font-weight:700; color:#d9ccff; }
+.beatdots { display:flex; gap:8px; }
+.beat { width:29px; height:29px; border-radius:50%; display:grid; place-items:center; background:#30344a; color:#aeb2c7; font-size:12px; }
+.beat.on { background:#a78bfa; color:#171322; }
+footer { color:#85899e; font-size:12px; margin:18px 2px; }
+@media(max-width:600px) {
+  main { padding:16px 12px 40px; }
+  .uploads { grid-template-columns:1fr; }
+  .metrics { grid-template-columns:repeat(3,1fr); }
+  .metric { padding:9px; }
+  .metric b { font-size:19px; }
+  .card { padding:14px; }
+}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+  <div class="brand"><div class="logo">♫</div>BASSLAB</div>
+  <span class="pill">BASS TAB STUDIO</span>
+</header>
+
+<h1>Turn audio into bass tabs.</h1>
+<p class="sub">Analyze audio, follow the notes while it plays, estimate tempo, and export your tab.</p>
+
+<section class="card">
+<h2>1. Add your song</h2>
+<div class="uploads">
+  <div class="upload">
+    <div style="font-size:25px">♫</div>
+    <strong>Audio file</strong>
+    <small>MP3, WAV, M4A</small>
+    <input id="audioFile" type="file" accept="audio/*">
+  </div>
+  <div class="upload">
+    <div style="font-size:25px">▶</div>
+    <strong>Video file</strong>
+    <small>Play a video alongside the tab</small>
+    <input id="videoFile" type="file" accept="video/*">
+  </div>
+</div>
+<div id="videoWrap" hidden>
+  <video id="video" controls playsinline></video>
+  <p class="hint">Upload audio separately for transcription.</p>
+</div>
+<audio id="audio" controls style="width:100%;margin-top:14px;display:none"></audio>
+<div class="controls" style="margin-top:14px">
+  <button class="primary" id="analyzeBtn" disabled>Analyze audio</button>
+  <label>Tuning
+    <select id="tuning">
+      <option value="standard">Standard (E A D G)</option>
+      <option value="dropd">Drop D (D A D G)</option>
+      <option value="half">Half-step down</option>
+    </select>
+  </label>
+</div>
+<div id="status">Choose an audio file to begin.</div>
+</section>
+
+<section class="card">
+<h2>2. Song information</h2>
+<div class="metrics">
+  <div class="metric"><span>Estimated tempo</span><b id="bpm">— BPM</b></div>
+  <div class="metric"><span>Estimated key</span><b id="key">—</b></div>
+  <div class="metric"><span>Detected notes</span><b id="noteCount">0</b></div>
+</div>
+<p class="hint">Tempo and key are estimates. Mixed songs can make detection inaccurate.</p>
+</section>
+
+<section class="card">
+<h2>3. Practice tools</h2>
+<div class="controls">
+  <label>BPM <input id="bpmInput" type="number" min="30" max="240" value="90"></label>
+  <label>Time
+    <select id="meter">
+      <option>4/4</option><option>3/4</option><option>2/4</option><option>6/8</option>
+    </select>
+  </label>
+  <label>Subdivision
+    <select id="subdivision">
+      <option value="1">Quarter</option>
+      <option value="2">Eighth</option>
+      <option value="4">Sixteenth</option>
+    </select>
+  </label>
+  <button class="primary" id="metroBtn">Start metronome</button>
+  <button id="tapBtn">Tap tempo</button>
+</div>
+<div class="beatdots" id="beatDots" style="margin-top:14px">
+  <span class="beat on">1</span><span class="beat">2</span>
+  <span class="beat">3</span><span class="beat">4</span>
+</div>
+</section>
+
+<section class="card">
+<div class="tabhead">
+  <h2 style="margin:0">4. Bass tablature</h2>
+  <span id="tabMeta">Standard tuning · 4 strings</span>
+</div>
+<div class="tabwrap" id="tabArea">
+  <div class="empty">Your generated bass tab will appear here.</div>
+</div>
+<div class="controls" style="margin-top:14px">
+  <button id="playBtn" disabled>Play tab</button>
+  <button id="stopBtn" disabled>Stop</button>
+  <button id="txtBtn" disabled>Download TXT</button>
+  <button id="xmlBtn" disabled>Download MusicXML</button>
+  <button id="pdfBtn" disabled>Print / Save PDF</button>
+</div>
+<p class="hint">On iPhone, use Print, then Share → Save to Files to save a PDF.</p>
+</section>
+
+<section class="card">
+<h2>5. Estimated chords</h2>
+<div id="chords" class="chords">
+  <span class="hint">Chord estimates will appear after analysis.</span>
+</div>
+</section>
+
+<footer>Files are processed in your browser. This is an experimental pitch detector, not a studio-grade AI transcription system.</footer>
+</main>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const audio=$('audio'), video=$('video');
+let audioBuffer=null, events=[], duration=0, raf=0;
+let metroTimer=null, metroCtx=null, tapTimes=[];
+const noteNames=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const tuningMap={
+  standard:[40,45,50,55],
+  dropd:[38,45,50,55],
+  half:[39,44,49,54]
+};
+
+function status(s){$('status').textContent=s}
+function setBpm(v){
+  v=Math.max(30,Math.min(240,Math.round(v)));
+  $('bpmInput').value=v;
+  $('bpm').textContent=v+' BPM';
+}
+function download(name,content,type='text/plain'){
+  const blob=new Blob([content],{type});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function midiName(m){
+  return noteNames[((m%12)+12)%12]+(Math.floor(m/12)-1);
+}
+
+$('audioFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];
+  if(!f)return;
+  audio.src=URL.createObjectURL(f);
+  audio.style.display='block';
+  audio.load();
+  $('analyzeBtn').disabled=false;
+  status('Audio loaded. Tap Analyze audio.');
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    audioBuffer=await ctx.decodeAudioData(await f.arrayBuffer());
+    duration=audioBuffer.duration;
+    await ctx.close();
+  }catch(err){
+    audioBuffer=null;
+    status('Could not decode this format. Try WAV or MP3.');
+  }
+});
+
+$('videoFile').addEventListener('change',e=>{
+  const f=e.target.files[0];
+  if(!f)return;
+  video.src=URL.createObjectURL(f);
+  $('videoWrap').hidden=false;
+  video.load();
+});
+
+function autoCorrPitch(buf,sr){
+  const n=buf.length;
+  let rms=0;
+  for(let i=0;i<n;i++)rms+=buf[i]*buf[i];
+  rms=Math.sqrt(rms/n);
+  if(rms<0.012)return null;
+
+  const minLag=Math.floor(sr/260);
+  const maxLag=Math.min(Math.floor(sr/35),n-2);
+  let bestLag=-1,best=-1;
+
+  for(let lag=minLag;lag<=maxLag;lag++){
+    let sum=0;
+    for(let i=0;i<n-lag;i++)sum+=buf[i]*buf[i+lag];
+    if(sum>best){best=sum;bestLag=lag}
+  }
+  if(bestLag<0)return null;
+  const hz=sr/bestLag;
+  if(hz<35||hz>260)return null;
+  const midi=Math.round(69+12*Math.log2(hz/440));
+  return {midi,hz,rms};
+}
+
+function estimateBpm(samples,sr,hop){
+  const env=[];
+  for(let i=0;i<samples.length;i+=hop){
+    let sum=0,end=Math.min(samples.length,i+hop);
+    for(let j=i;j<end;j++)sum+=samples[j]*samples[j];
+    env.push(Math.sqrt(sum/Math.max(1,end-i)));
+  }
+  const flux=[];
+  for(let i=1;i<env.length;i++)flux.push(Math.max(0,env[i]-env[i-1]));
+  const mean=flux.reduce((a,b)=>a+b,0)/(flux.length||1);
+  const peaks=[];
+  for(let i=2;i<flux.length-2;i++){
+    if(flux[i]>mean*1.6&&flux[i]>flux[i-1]&&flux[i]>=flux[i+1])peaks.push(i);
+  }
+  const intervals=[];
+  for(let i=1;i<peaks.length;i++){
+    const d=(peaks[i]-peaks[i-1])*hop/sr;
+    if(d>.22&&d<1.5)intervals.push(d);
+  }
+  if(!intervals.length)return 90;
+  intervals.sort((a,b)=>a-b);
+  let bpm=60/intervals[Math.floor(intervals.length/2)];
+  while(bpm<65)bpm*=2;
+  while(bpm>180)bpm/=2;
+  return Math.round(bpm);
+}
+
+function detectKey(list){
+  if(!list.length)return '—';
+  const counts=Array(12).fill(0);
+  list.forEach(e=>counts[e.midi%12]++);
+  return noteNames[counts.indexOf(Math.max(...counts))]+' (estimated)';
+}
+
+function findFret(midi){
+  const strings=tuningMap[$('tuning').value];
+  let best=null;
+  strings.forEach((open,i)=>{
+    const fret=midi-open;
+    if(fret>=0&&fret<=24&&(!best||fret<best.fret)){
+      best={string:i,fret};
+    }
+  });
+  return best;
+}
+
+function analyze(){
+  if(!audioBuffer){
+    status('Please upload an audio file the browser can decode.');
+    return;
+  }
+  status('Analyzing audio…');
+  events=[];
+  const sr=audioBuffer.sampleRate;
+  const left=audioBuffer.getChannelData(0);
+  const right=audioBuffer.numberOfChannels>1?audioBuffer.getChannelData(1):left;
+  const hop=Math.floor(sr*.10);
+  const win=Math.floor(sr*.093);
+  const mono=new Float32Array(left.length);
+
+  for(let i=0;i<mono.length;i++)mono[i]=(left[i]+right[i])*.5;
+
+  setBpm(estimateBpm(mono,sr,hop));
+
+  for(let start=0;start+win<mono.length;start+=hop){
+    const frame=new Float32Array(win);
+    for(let j=0;j<win;j++)frame[j]=mono[start+j];
+    const p=autoCorrPitch(frame,sr);
+    if(!p)continue;
+    const t=start/sr;
+    const last=events[events.length-1];
+
+    if(last&&last.midi===p.midi&&t-last.time<.23){
+      last.end=t+.1;
+      continue;
+    }
+    const pos=findFret(p.midi);
+    if(!pos)continue;
+    events.push({
+      time:t,end:t+.1,midi:p.midi,
+      name:midiName(p.midi),
+      string:pos.string,fret:pos.fret
+    });
+  }
+
+  $('noteCount').textContent=events.length;
+  $('key').textContent=detectKey(events);
+  $('tabMeta').textContent=$('tuning').selectedOptions[0].text+' · 4 strings';
+  renderTab();
+  renderChords();
+
+  $('playBtn').disabled=!events.length;
+  $('stopBtn').disabled=!events.length;
+  $('txtBtn').disabled=!events.length;
+  $('xmlBtn').disabled=!events.length;
+  $('pdfBtn').disabled=!events.length;
+
+  status(events.length
+    ?'Analysis complete. Check the detected notes against the recording.'
+    :'No clear bass notes detected. Try an isolated bass recording.');
+}
+
+$('analyzeBtn').addEventListener('click',analyze);
+
+function renderTab(){
+  const area=$('tabArea');
+  area.innerHTML='';
+  if(!events.length){
+    area.innerHTML='<div class="empty">No notes detected yet.</div>';
+    return;
+  }
+
+  const bpm=Number($('bpmInput').value)||90;
+  const bar=60/bpm*4;
+  const measures=Math.ceil(duration/bar);
+  const strings=['G','D','A','E'];
+
+  for(let m=0;m<measures;m++){
+    const box=document.createElement('div');
+    box.className='measure';
+    box.style.width='min(100%, 230px)';
+
+    const label=document.createElement('div');
+    label.className='mnum';
+    label.textContent='MEASURE '+(m+1);
+    box.append(label);
+
+    for(let s=3;s>=0;s--){
+      const row=document.createElement('div');
+      row.className='stringrow';
+
+      const nm=document.createElement('span');
+      nm.className='stringname';
+      nm.textContent=strings[s];
+      row.append(nm);
+
+      const line=document.createElement('span');
+      line.style.cssText='position:absolute;left:23px;right:0;height:1px;background:#60657b';
+      row.append(line);
+
+      events.forEach((ev,i)=>{
+        if(ev.string!==s||ev.time<m*bar||ev.time>=(m+1)*bar)return;
+        const n=document.createElement('span');
+        n.className='note';
+        n.textContent=ev.fret;
+        n.dataset.index=i;
+        n.style.left=(24+((ev.time-m*bar)/bar)*150)+'px';
+        n.title=ev.name+' · '+ev.time.toFixed(2)+'s';
+        row.append(n);
+      });
+      box.append(row);
+    }
+    area.append(box);
+  }
+}
+
+function renderChords(){
+  const names=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const groups=new Map();
+  events.forEach(e=>{
+    const k=Math.floor(e.time/2);
+    if(!groups.has(k))groups.set(k,[]);
+    groups.get(k).push(e.midi%12);
+  });
+  const el=$('chords');
+  el.innerHTML='';
+  if(!groups.size){
+    el.innerHTML='<span class="hint">No chord estimates available.</span>';
+    return;
+  }
+  for(const [time,pcs] of groups){
+    const freq=Array(12).fill(0);
+    pcs.forEach(p=>freq[p]++);
+    const root=freq.indexOf(Math.max(...freq));
+    const span=document.createElement('span');
+    span.className='chord';
+    span.textContent=names[root]+'? · '+(time*2).toFixed(0)+'s';
+    el.append(span);
+  }
+}
+
+function renderPlayhead(t){
+  document.querySelectorAll('.note').forEach(n=>n.classList.remove('active'));
+  let nearest=null,dist=Infinity;
+  events.forEach((e,i)=>{
+    const d=Math.abs(e.time-t);
+    if(d<dist){dist=d;nearest=i}
+  });
+  if(nearest!==null&&dist<.35){
+    const n=document.querySelector('.note[data-index="'+nearest+'"]');
+    if(n)n.classList.add('active');
+  }
+}
+
+function tick(){
+  const t=audio.src?audio.currentTime:video.currentTime;
+  renderPlayhead(t);
+  if((audio.src&&!audio.paused)||(video.src&&!video.paused)){
+    raf=requestAnimationFrame(tick);
+  }
+}
+audio.addEventListener('play',()=>{
+  cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(tick);
+});
+video.addEventListener('play',()=>{
+  cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(tick);
+});
+audio.addEventListener('pause',()=>cancelAnimationFrame(raf));
+video.addEventListener('pause',()=>cancelAnimationFrame(raf));
+
+$('playBtn').onclick=()=>{
+  if(audio.src)audio.play();
+  else if(video.src)video.play();
+};
+$('stopBtn').onclick=()=>{
+  audio.pause();video.pause();
+  audio.currentTime=0;video.currentTime=0;
+  renderPlayhead(0);
+};
+
+$('bpmInput').addEventListener('change',()=>{
+  setBpm($('bpmInput').value);
+  if(events.length)renderTab();
+});
+$('tuning').addEventListener('change',()=>{
+  if(audioBuffer)analyze();
+});
+
+function makeTxt(){
+  const bpm=Number($('bpmInput').value)||90;
+  let out='BASSLAB TRANSCRIPTION\n';
+  out+='Tempo: '+bpm+' BPM\n';
+  out+='Time signature: '+$('meter').value+'\n';
+  out+='Tuning: '+$('tuning').selectedOptions[0].text+'\n\n';
+
+  const strings=['G','D','A','E'];
+  const bar=60/bpm*4;
+  const measures=Math.ceil(duration/bar);
+
+  for(let m=0;m<measures;m++){
+    out+='Measure '+(m+1)+'\n';
+    for(let s=3;s>=0;s--){
+      let row=strings[s]+'|';
+      for(let slot=0;slot<16;slot++){
+        const t=m*bar+slot*(bar/16);
+        const e=events.find(x=>x.string===s&&Math.abs(x.time-t)<bar/16*.65);
+        row+=e?String(e.fret).padStart(2,'-'):'--';
+      }
+      out+=row+'|\n';
+    }
+    out+='\n';
+  }
+  return out;
+}
+
+$('txtBtn').onclick=()=>download('bass-tab.txt',makeTxt());
+
+$('xmlBtn').onclick=()=>{
+  let xml='<?xml version="1.0" encoding="UTF-8"?>';
+  xml+='<score-partwise version="3.1">';
+  xml+='<part-list><score-part id="P1"><part-name>Bass Guitar</part-name></score-part></part-list>';
+  xml+='<part id="P1">';
+  const bpm=Number($('bpmInput').value)||90;
+  const grouped=new Map();
+
+  events.forEach(e=>{
+    const m=Math.floor(e.time/(60/bpm*4));
+    if(!grouped.has(m))grouped.set(m,[]);
+    grouped.get(m).push(e);
+  });
+
+  for(const [m,arr] of grouped){
+    xml+='<measure number="'+(m+1)+'">';
+    arr.forEach(e=>{
+      const name=noteNames[e.midi%12];
+      xml+='<note><pitch><step>'+name[0]+'</step>';
+      if(name.includes('#'))xml+='<alter>1</alter>';
+      xml+='<octave>'+(Math.floor(e.midi/12)-1)+'</octave></pitch>';
+      xml+='<duration>1</duration><type>16th</type></note>';
+    });
+    xml+='</measure>';
+  }
+  xml+='</part></score-partwise>';
+  download('bass-tab.musicxml',xml,'application/vnd.recordare.musicxml+xml');
+};
+
+$('pdfBtn').onclick=()=>{
+  const w=window.open('','_blank');
+  if(!w){alert('Allow pop-ups to print your tab.');return;}
+  const safe=makeTxt().replace(/[&<>]/g,c=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;'
+  }[c]));
+  w.document.write(
+    '<html><head><title>Bass tab</title>'+
+    '<style>body{font:14px monospace;padding:25px;color:#111}pre{white-space:pre-wrap;line-height:1.7}</style>'+
+    '</head><body><h2>BassLab — Bass Tab</h2><pre>'+safe+
+    '</pre><script>window.onload=()=>window.print()<\/script></body></html>'
+  );
+  w.document.close();
+};
+
+$('tapBtn').onclick=()=>{
+  const now=performance.now();
+  tapTimes.push(now);
+  tapTimes=tapTimes.slice(-6);
+  if(tapTimes.length>=2){
+    const gaps=[];
+    for(let i=1;i<tapTimes.length;i++)gaps.push(tapTimes[i]-tapTimes[i-1]);
+    setBpm(60000/(gaps.reduce((a,b)=>a+b,0)/gaps.length));
+  }
+};
+
+function clickSound(accent){
+  if(!metroCtx)metroCtx=new (window.AudioContext||window.webkitAudioContext)();
+  const osc=metroCtx.createOscillator();
+  const gain=metroCtx.createGain();
+  osc.frequency.value=accent?1200:800;
+  gain.gain.setValueAtTime(.0001,metroCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.18,metroCtx.currentTime+.005);
+  gain.gain.exponentialRampToValueAtTime(.0001,metroCtx.currentTime+.07);
+  osc.connect(gain);
+  gain.connect(metroCtx.destination);
+  osc.start();
+  osc.stop(metroCtx.currentTime+.08);
+}
+
+let beatIndex=0;
+function metroStep(){
+  const beats=Number($('meter').value.split('/')[0])||4;
+  const dots=[...$('beatDots').children];
+  dots.forEach((d,i)=>d.classList.toggle('on',i===beatIndex%beats));
+  clickSound(beatIndex%beats===0);
+  beatIndex=(beatIndex+1)%beats;
+}
+
+$('metroBtn').onclick=async()=>{
+  if(metroTimer){
+    clearInterval(metroTimer);
+    metroTimer=null;
+    $('metroBtn').textContent='Start metronome';
+    return;
+  }
+  if(!metroCtx)metroCtx=new (window.AudioContext||window.webkitAudioContext)();
+  await metroCtx.resume();
+  beatIndex=0;
+  metroStep();
+  metroTimer=setInterval(
+    metroStep,
+    60000/(Number($('bpmInput').value)||90)
+  );
+  $('metroBtn').textContent='Stop metronome';
+};
+
+window.addEventListener('beforeunload',()=>{
+  if(metroTimer)clearInterval(metroTimer);
+});
+})();
+</script>
+</body>
+</html>
